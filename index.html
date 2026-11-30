@@ -209,10 +209,16 @@ $('#lbg').onclick=e=>{LG.bg=!LG.bg;e.currentTarget.classList.toggle('on',LG.bg);
 $('#dl').onclick=async()=>{
  const o=st.sel;st.sel=-1;draw(true);
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));st.sel=o;draw();
- try{const d=await (window.claude&&claude.use('downloads'));
-  if(!d){msg('Unduhan belum tersedia di tampilan ini.');return}
-  await d.save({filename:'kolase-kkm.png',data:blob});msg('Gambar siap disimpan ✓');
- }catch(e){msg(e&&e.code==='declined'?'Dibatalkan.':'Gagal menyimpan ('+((e&&e.code)||'error')+').')}
+ if(!blob){msg('Gagal membuat gambar.');return}
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='kolase-kkm.png';
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ msg('Gambar diunduh ✓');
 };
 ui();draw();
 if(document.fonts){Promise.all([document.fonts.load('600 40px Fraunces'),document.fonts.load('500 20px "Plus Jakarta Sans"'),document.fonts.load('700 20px "Plus Jakarta Sans"'),document.fonts.load('800 20px "Plus Jakarta Sans"'),document.fonts.load('700 30px Caveat'),document.fonts.load('italic 600 30px "Playfair Display"')]).then(()=>draw()).catch(()=>{})}
