@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kolase Foto KKM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@500;700;800&family=Caveat:wght@700&family=Playfair+Display:ital,wght@1,600&display=swap">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--ink:#2b2a28;--mute:#7a766e;--line:#e8e3d8;--ac:#2f6f5e;--acink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a1c;--card:#22272a;--ink:#efece5;--mute:#9a968c;--line:#333a3e;--ac:#7cc4ad;--acink:#10201b}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.app{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:20px;grid-template-columns:1fr}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+h1{font:600 26px/1.2 Fraunces,Georgia,serif;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+canvas{display:block;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.14);touch-action:none;cursor:grab;background:#fff;height:auto}
+.hint{color:var(--mute);font-size:13px;text-align:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:14px}
+label,.lb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:99px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw.on{outline:2px solid var(--ac);outline-offset:2px}
+input[type=text]{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.btn{border:0;border-radius:14px;padding:12px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:var(--ac);color:var(--acink)}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+#msg{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
+.sel{border-top:1px dashed var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>Kolase Foto KKM</h1>
+    <p class="sub">Tambah foto, geser untuk atur posisi, lalu unduh sebagai gambar.</p>
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="hint">Ketuk kotak kosong untuk isi foto · seret foto untuk geser · scroll/slider untuk zoom</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="row"><button class="btn" id="add">+ Tambah foto</button><button class="btn alt" id="shuf">Acak</button></div>
+    <div><span class="lb">Tata letak</span><div class="chips" id="lay"></div></div>
+    <div><span class="lb">Ukuran</span><div class="chips" id="rat"></div></div>
+    <div><span class="lb">Gaya</span><div class="chips" id="sty"></div></div>
+    <div><span class="lb">Warna</span><div class="chips" id="thm"></div></div>
+    <div><label for="gap">Jarak antar foto</label><input type="range" id="gap" min="0" max="40" value="14"></div>
+    <div><label for="rad">Sudut membulat</label><input type="range" id="rad" min="0" max="60" value="22"></div>
+    <div><label for="t0">Label</label><input type="text" id="t0" value="KKM 2026"></div>
+    <div><label for="t1">Judul</label><input type="text" id="t1" value="Cerita Kami di Desa"></div>
+    <div><label for="t2">Subjudul</label><input type="text" id="t2" value="Kuliah Kerja Mahasiswa · Desa Sukamaju"></div>
+    <div><label for="t3">Teks bawah</label><input type="text" id="t3" value="Terima kasih, warga dan teman-teman ♥"></div>
+    <div><span class="lb">Logo</span>
+      <div class="row"><button class="btn alt" id="lk">Logo KKM</button><button class="btn alt" id="ls">+ Sponsor</button></div>
+      <div class="chips" id="lgl" style="margin-top:8px"></div>
+      <label for="lsz" style="margin-top:10px">Ukuran logo KKM</label><input type="range" id="lsz" min="60" max="200" value="120">
+      <div class="chips" style="margin-top:8px"><button class="chip on" id="lbg">Latar putih sponsor</button></div>
+    </div>
+    <div class="sel" id="selp" hidden>
+      <label for="zm">Zoom foto terpilih</label><input type="range" id="zm" min="1" max="3" step="0.02" value="1">
+      <div class="row" style="margin-top:8px"><button class="btn alt" id="rep">Ganti</button><button class="btn alt" id="del">Hapus</button></div>
+    </div>
+    <button class="btn" id="dl">Unduh gambar (PNG)</button>
+    <div id="msg"></div>
+  </div>
+</div>
+<input type="file" id="fi" accept="image/*" multiple hidden>
+<input type="file" id="fk" accept="image/*" hidden>
+<input type="file" id="fs" accept="image/*" multiple hidden>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
+const LAY={
+ 'Mozaik 6':[[0,0,.4,.55],[.4,0,.3,.55],[.7,0,.3,.55],[0,.55,.3,.45],[.3,.55,.3,.45],[.6,.55,.4,.45]],
+ 'Fokus 5':[[0,0,.6,.6],[.6,0,.4,.3],[.6,.3,.4,.3],[0,.6,.34,.4],[.34,.6,.66,.4]],
+ 'Klasik 4':[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]],
+ 'Trio 3':[[0,0,1,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]};
+const RAT={'4:5':[1080,1350],'1:1':[1080,1080],'9:16':[1080,1920]};
+const TH=[{n:'Krem',bg:'#f5efe4',ink:'#2b2a28',ac:'#2f6f5e',soft:'#e6dccb'},{n:'Langit',bg:'#eaf2f8',ink:'#1f2d3a',ac:'#3a7ca5',soft:'#d3e3ef'},{n:'Persik',bg:'#fdeee6',ink:'#3a2a26',ac:'#e0704b',soft:'#f7d9cb'},{n:'Malam',bg:'#1f2428',ink:'#f1ede4',ac:'#e9b44c',soft:'#323a40'}];
+const ANG=[-2.6,1.9,-1.4,2.7,-2,1.5];
+const SER='Fraunces,Georgia,serif',CUR='Caveat,"Comic Sans MS",cursive';
+const STY={
+ Rapi:{tf:SER,tw:600,ti:''},
+ Polaroid:{tf:SER,tw:600,ti:''},
+ Tegas:{tf:'"Plus Jakarta Sans",system-ui,sans-serif',tw:800,ti:'',up:1,sc:.8},
+ Scrapbook:{tf:CUR,tw:700,ti:'',sc:1.2,bf:CUR,bw:700,bs:1.3},
+ Elegan:{tf:'"Playfair Display",Georgia,serif',tw:600,ti:'italic ',sc:.92}};
+const st={lay:'Mozaik 6',rat:'4:5',th:0,sty:'Rapi',gap:14,rad:22,sel:-1};
+const slots=Array.from({length:6},()=>({img:null,z:1,ox:0,oy:0}));
+let geo=[],target=-1;
+const LG={kkm:null,sp:[],sz:120,bg:true};
+const F='"Plus Jakarta Sans",system-ui,sans-serif',S='Fraunces,Georgia,serif';
+
+function chips(id,items,key,cb){const el=$(id);el.innerHTML='';items.forEach(v=>{const b=document.createElement('button');b.className='chip'+(st[key]===v?' on':'');b.textContent=v;b.onclick=()=>{st[key]=v;cb&&cb();ui();draw()};el.appendChild(b)})}
+function ui(){
+ chips('#lay',Object.keys(LAY),'lay');chips('#rat',Object.keys(RAT),'rat');chips('#sty',Object.keys(STY),'sty');
+ const t=$('#thm');t.innerHTML='';TH.forEach((h,i)=>{const b=document.createElement('button');b.className='sw'+(st.th===i?' on':'');b.title=h.n;b.style.background=`linear-gradient(135deg,${h.bg} 50%,${h.ac} 50%)`;b.onclick=()=>{st.th=i;ui();draw()};t.appendChild(b)});
+}
+function wrap(t,mw){const w=t.split(' '),L=[];let l='';for(const x of w){const y=l?l+' '+x:x;if(ctx.measureText(y).width>mw&&l){L.push(l);l=x}else l=y}L.push(l);return L}
+
+function draw(exp){
+ const [W,H]=RAT[st.rat],T=TH[st.th],P=STY[st.sty],m=60;
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ cv.style.width=`min(100%, ${(80*W/H).toFixed(1)}vh)`;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=T.bg;ctx.fillRect(0,0,W,H);
+ // dekorasi lembut
+ ctx.globalAlpha=.16;ctx.fillStyle=T.ac;ctx.beginPath();ctx.arc(W-70,90,170,0,7);ctx.fill();
+ ctx.globalAlpha=.5;ctx.fillStyle=T.soft;ctx.beginPath();ctx.arc(W-230,40,64,0,7);ctx.fill();ctx.globalAlpha=1;
+ // header
+ const k=$('#t0').value.trim(),ti=P.up?$('#t1').value.trim().toUpperCase():$('#t1').value.trim(),su=$('#t2').value.trim(),ft=$('#t3').value.trim();
+ let y=64,lw=0;
+ if(LG.kkm){const f=fit(LG.kkm,Math.min(300,LG.sz*2.2),LG.sz);lw=f.w+24;ctx.drawImage(LG.kkm,W-m-f.w,56,f.w,f.h)}
+ if(k){ctx.font=`700 22px ${F}`;const kw=ctx.measureText(k).width+44;ctx.fillStyle=T.ac;ctx.beginPath();ctx.roundRect(m,y,kw,44,22);ctx.fill();ctx.fillStyle=T.bg;ctx.textBaseline='middle';ctx.fillText(k,m+22,y+23);y+=44+22}
+ ctx.textBaseline='alphabetic';ctx.fillStyle=T.ink;
+ let fs=(st.rat==='9:16'?100:88)*(P.sc||1),L;
+ do{ctx.font=`${P.ti}${P.tw} ${fs}px ${P.tf}`;L=wrap(ti,W-2*m-Math.max(120,lw));fs-=4}while(L.length>2&&fs>36);
+ fs+=4;L.forEach(s=>{y+=fs*1.02;ctx.fillText(s,m,y)});
+ if(st.sty==='Tegas'){ctx.fillStyle=T.ac;ctx.fillRect(m,y+20,90,8);y+=28}
+ if(st.sty==='Elegan'){ctx.strokeStyle=T.ac;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(m,y+24);ctx.lineTo(m+130,y+24);ctx.stroke();y+=16}
+ ctx.fillStyle=T.ink;
+ if(su){ctx.font=`${P.bw||500} ${28*(P.bs||1)}px ${P.bf||F}`;ctx.globalAlpha=.7;y+=44;ctx.fillText(su,m,y);ctx.globalAlpha=1}
+ const top=y+34,bot=H-96,C={x:m,y:top,w:W-2*m,h:bot-top};
+ // footer
+ ctx.fillStyle=T.ac;ctx.beginPath();ctx.arc(m+8,H-48,8,0,7);ctx.fill();
+ let sw=0;
+ if(LG.sp.length){const hh=56,pd=LG.bg?16:0,fs2=LG.sp.map(im=>fit(im,150,hh-16)),tot=fs2.reduce((a,f)=>a+f.w,0)+14*(fs2.length-1)+pd*2;sw=tot;
+  if(LG.bg){ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(W-m-tot,H-48-hh/2,tot,hh,16);ctx.fill()}
+  let x=W-m-tot+pd;fs2.forEach((f,i)=>{ctx.drawImage(LG.sp[i],x,H-48-f.h/2,f.w,f.h);x+=f.w+14})}
+ const ff=z=>`${P.bw||500} ${z}px ${P.bf||F}`;let fz=24*(P.bs||1);const mw=W-2*m-28-(sw?sw+24:0);ctx.font=ff(fz);while(ctx.measureText(ft).width>mw&&fz>14){fz--;ctx.font=ff(fz)}
+ ctx.fillStyle=T.ink;ctx.globalAlpha=.7;ctx.fillText(ft,m+28,H-40);ctx.globalAlpha=1;
+ // foto
+ const sk=st.sty,pol=sk==='Polaroid',scr=sk==='Scrapbook',g=st.gap+(pol?18:scr?16:sk==='Elegan'?10:0);geo=[];
+ LAY[st.lay].forEach((r,i)=>{
+  const x=C.x+r[0]*C.w+g/2,yy=C.y+r[1]*C.h+g/2,w=r[2]*C.w-g,h=r[3]*C.h-g;
+  geo.push({x,y:yy,w,h,a:pol?ANG[i]*Math.PI/180:scr?ANG[i]*.7*Math.PI/180:0,cx:x+w/2,cy:yy+h/2});
+ });
+ geo.forEach((q,i)=>{
+  const s=slots[i];ctx.save();ctx.translate(q.cx,q.cy);ctx.rotate(q.a);ctx.translate(-q.cx,-q.cy);
+  let px=q.x,py=q.y,pw=q.w,ph=q.h,r=st.rad;
+  if(pol||scr){ctx.shadowColor='rgba(0,0,0,.2)';ctx.shadowBlur=26;ctx.shadowOffsetY=9;ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(q.x,q.y,q.w,q.h,scr?12:8);ctx.fill();ctx.shadowColor='transparent';
+   const p=scr?9:14;px+=p;py+=p;pw-=2*p;ph-=2*p+(scr?0:30);r=scr?6:4}
+  else if(sk==='Tegas')r=0;
+  else if(sk==='Elegan'){const e=Math.min(pw/2,ph*.45,190);r=[e,e,0,0]}
+  ctx.save();ctx.beginPath();ctx.roundRect(px,py,pw,ph,r);ctx.clip();
+  if(s.img){
+   const sc=Math.max(pw/s.img.width,ph/s.img.height)*s.z,dw=s.img.width*sc,dh=s.img.height*sc,mx=(dw-pw)/2,my=(dh-ph)/2;
+   s.ox=Math.max(-mx,Math.min(mx,s.ox));s.oy=Math.max(-my,Math.min(my,s.oy));
+   ctx.drawImage(s.img,px+pw/2-dw/2+s.ox,py+ph/2-dh/2+s.oy,dw,dh);
+  }else{ctx.fillStyle=T.soft;ctx.fillRect(px,py,pw,ph)}
+  ctx.restore();
+  if(!s.img&&!exp){ctx.fillStyle=T.ac;ctx.globalAlpha=.8;ctx.font=`500 64px ${F}`;ctx.textAlign='center';ctx.fillText('+',px+pw/2,py+ph/2+16);ctx.textAlign='left';ctx.globalAlpha=1}
+  if(scr){ctx.save();ctx.translate(q.cx,q.y+2);ctx.rotate(-.1);ctx.fillStyle=T.ac;ctx.globalAlpha=.5;ctx.fillRect(-50,-15,100,30);ctx.restore()}
+  if(sk==='Elegan'){ctx.strokeStyle=T.ac;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(px,py,pw,ph,r);ctx.stroke()}
+  if(!exp&&st.sel===i){ctx.strokeStyle=T.ac;ctx.lineWidth=6;ctx.setLineDash([16,10]);ctx.beginPath();ctx.roundRect(px,py,pw,ph,r);ctx.stroke()}
+  ctx.restore();
+ });
+}
+function hit(e){
+ const b=cv.getBoundingClientRect(),X=(e.clientX-b.left)*cv.width/b.width,Y=(e.clientY-b.top)*cv.height/b.height;
+ for(let i=geo.length-1;i>=0;i--){const q=geo[i],dx=X-q.cx,dy=Y-q.cy,c=Math.cos(-q.a),s=Math.sin(-q.a),u=dx*c-dy*s,v=dx*s+dy*c;
+  if(Math.abs(u)<=q.w/2&&Math.abs(v)<=q.h/2)return i}
+ return -1;
+}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{const i=hit(e);drag={i,x:e.clientX,y:e.clientY,mv:false};if(i>=0){st.sel=i;sync();draw();cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.i<0)return;const s=slots[drag.i],b=cv.getBoundingClientRect(),k=cv.width/b.width,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.abs(dx)+Math.abs(dy)>3)drag.mv=true;
+ if(s.img&&drag.mv){const a=geo[drag.i].a,c=Math.cos(-a),n=Math.sin(-a);s.ox+=(dx*c-dy*n)*k;s.oy+=(dx*n+dy*c)*k;draw()}
+ drag.x=e.clientX;drag.y=e.clientY});
+cv.addEventListener('pointerup',()=>{cv.style.cursor='grab';if(drag&&drag.i>=0&&!drag.mv&&!slots[drag.i].img)pick(drag.i);drag=null});
+cv.addEventListener('wheel',e=>{const i=hit(e);if(i<0||!slots[i].img)return;e.preventDefault();slots[i].z=Math.max(1,Math.min(3,slots[i].z*(e.deltaY<0?1.06:.94)));st.sel=i;sync();draw()},{passive:false});
+function sync(){const s=slots[st.sel];$('#selp').hidden=!(s&&s.img);if(s)$('#zm').value=s.z}
+function pick(i){target=i;$('#fi').click()}
+$('#add').onclick=()=>pick(-1);
+$('#rep').onclick=()=>pick(st.sel);
+$('#del').onclick=()=>{const s=slots[st.sel];if(s){s.img=null;s.z=1;s.ox=s.oy=0;sync();draw()}};
+$('#zm').oninput=e=>{const s=slots[st.sel];if(s){s.z=+e.target.value;draw()}};
+$('#shuf').onclick=()=>{const im=slots.map(s=>s.img).filter(Boolean);for(let i=im.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[im[i],im[j]]=[im[j],im[i]]}slots.forEach((s,i)=>{s.img=im[i]||null;s.z=1;s.ox=s.oy=0});sync();draw()};
+function load(files){
+ const fl=[...files].filter(f=>f.type.startsWith('image/'));let t=target;target=-1;
+ fl.forEach(f=>{const im=new Image();im.onload=()=>{
+  let i=t>=0?t:slots.findIndex((s,k)=>!s.img&&k<LAY[st.lay].length);
+  if(t>=0)t=-1;
+  if(i<0)i=st.sel>=0?st.sel:0;
+  Object.assign(slots[i],{img:im,z:1,ox:0,oy:0});st.sel=i;sync();draw()};im.src=URL.createObjectURL(f)});
+}
+$('#fi').onchange=e=>{load(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();target=-1;load(e.dataTransfer.files)});
+['gap','rad'].forEach(id=>$('#'+id).oninput=e=>{st[id==='gap'?'gap':'rad']=+e.target.value;draw()});
+['t0','t1','t2','t3'].forEach(id=>$('#'+id).oninput=()=>draw());
+const msg=t=>$('#msg').textContent=t;
+function fit(im,mw,mh){const s=Math.min(mw/im.width,mh/im.height);return{w:im.width*s,h:im.height*s}}
+function loadImg(f,cb){const im=new Image();im.onload=()=>cb(im);im.src=URL.createObjectURL(f)}
+function logoUI(){const el=$('#lgl');el.innerHTML='';const add=(t,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=t+' ✕';b.onclick=fn;el.appendChild(b)};
+ if(LG.kkm)add('Logo KKM',()=>{LG.kkm=null;logoUI();draw()});
+ LG.sp.forEach((im,i)=>add('Sponsor '+(i+1),()=>{LG.sp.splice(i,1);logoUI();draw()}))}
+$('#lk').onclick=()=>$('#fk').click();
+$('#ls').onclick=()=>{if(LG.sp.length>=5)msg('Maksimal 5 logo sponsor.');else $('#fs').click()};
+$('#fk').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadImg(f,im=>{LG.kkm=im;logoUI();draw()})};
+$('#fs').onchange=e=>{[...e.target.files].forEach(f=>loadImg(f,im=>{if(LG.sp.length<5){LG.sp.push(im);logoUI();draw()}}));e.target.value=''};
+$('#lsz').oninput=e=>{LG.sz=+e.target.value;draw()};
+$('#lbg').onclick=e=>{LG.bg=!LG.bg;e.currentTarget.classList.toggle('on',LG.bg);draw()};
+$('#dl').onclick=async()=>{
+ const o=st.sel;st.sel=-1;draw(true);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));st.sel=o;draw();
+ try{const d=await (window.claude&&claude.use('downloads'));
+  if(!d){msg('Unduhan belum tersedia di tampilan ini.');return}
+  await d.save({filename:'kolase-kkm.png',data:blob});msg('Gambar siap disimpan ✓');
+ }catch(e){msg(e&&e.code==='declined'?'Dibatalkan.':'Gagal menyimpan ('+((e&&e.code)||'error')+').')}
+};
+ui();draw();
+if(document.fonts){Promise.all([document.fonts.load('600 40px Fraunces'),document.fonts.load('500 20px "Plus Jakarta Sans"'),document.fonts.load('700 20px "Plus Jakarta Sans"'),document.fonts.load('800 20px "Plus Jakarta Sans"'),document.fonts.load('700 30px Caveat'),document.fonts.load('italic 600 30px "Playfair Display"')]).then(()=>draw()).catch(()=>{})}
+</script>
+</body>
+</html>
